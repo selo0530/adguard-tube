@@ -24,11 +24,31 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Decode fixed release keystore
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$SIGNING_KEYSTORE_BASE64" ]; then
+            echo "::error::SIGNING_KEYSTORE_BASE64 secret is missing!"
+            exit 1
+          fi
+          printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 --decode > "${RUNNER_TEMP}/adguard-tube-release.jks"
+
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest
 
-      - name: Build Release APK
+      - name: Build signed Release APK
+        env:
+          CI: "true"
+          SIGNING_KEYSTORE_PATH: ${{ runner.temp }}/adguard-tube-release.jks
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: ./gradlew assembleRelease
+
+      - name: Clean up temporary keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/adguard-tube-release.jks"
 
       - name: Prepare named APK
         run: |
@@ -48,6 +68,10 @@ jobs:
           name: "AdGuard Tube ${{ github.ref_name }}"
           body: |
             YouTube 모바일 UX 그대로 탐색하고, 동영상을 누르면 즉시 **AdGuard 플레이어**로 광고 없이 재생하는 Android 앱입니다.
+
+            ### 주요 변경 사항 (${{ github.ref_name }})
+            - 고정 릴리즈 서명 키 적용 (이후 업데이트 시 기존 앱 위에 바로 덮어쓰기 설치 지원)
+            - 방패 설정 메뉴에 현재 버전 표시 및 **업데이트 확인 / 다운로드 / 바로 설치** 기능 추가
 
             ### 설치 방법
             1. 아래 `adguard-tube-${{ github.ref_name }}.apk` 파일을 Android 기기에 다운로드하여 설치하세요.

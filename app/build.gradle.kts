@@ -1,7 +1,32 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+
+val signingProps = Properties().apply {
+    val candidates = listOf(
+        rootProject.file("keystore.properties"),
+        file("${System.getProperty("user.home")}/.adguard-tube-signing/keystore.properties")
+    )
+    candidates.firstOrNull { it.isFile }?.inputStream()?.use { load(it) }
+}
+
+val releaseStorePath: String? =
+    System.getenv("SIGNING_KEYSTORE_PATH") ?: signingProps.getProperty("storeFile")
+val releaseStorePassword: String? =
+    System.getenv("SIGNING_STORE_PASSWORD") ?: signingProps.getProperty("storePassword")
+val releaseKeyAlias: String? =
+    System.getenv("SIGNING_KEY_ALIAS") ?: signingProps.getProperty("keyAlias")
+val releaseKeyPassword: String? =
+    System.getenv("SIGNING_KEY_PASSWORD") ?: signingProps.getProperty("keyPassword")
+
+val hasReleaseSigning = !releaseStorePath.isNullOrBlank() &&
+    file(releaseStorePath).isFile &&
+    !releaseStorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
 
 android {
     namespace = "com.adguardtube.app"
@@ -11,10 +36,24 @@ android {
         applicationId = "com.adguardtube.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.1.0"
 
+        buildConfigField("String", "GITHUB_REPO", "\"selo0530/adguard-tube\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseStorePath!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+                enableV1Signing = true
+                enableV2Signing = true
+            }
+        }
     }
 
     buildTypes {
@@ -25,8 +64,16 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Sign release with debug key for easy sideloading when no release keystore is configured
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else if (System.getenv("CI") == "true") {
+                throw GradleException(
+                    "Release signing credentials are required in CI! Configure SIGNING_KEYSTORE_PATH, " +
+                        "SIGNING_STORE_PASSWORD, SIGNING_KEY_ALIAS, and SIGNING_KEY_PASSWORD."
+                )
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
         debug {
             applicationIdSuffix = ".debug"

@@ -19,8 +19,9 @@
   - `history.pushState` / `replaceState` 훅 + `WebViewClient` 네이티브 2중 안전망
 - **Shorts 지원**: Shorts도 AdGuard 플레이어로 자동 실행하며, 호환성을 위해 `/watch?v=` 표준 URL로 변환하는 옵션을 제공합니다.
 - **빠른 설정(방패 버튼)**:
-  - 우측 하단 방패 버튼 탭: AdGuard 연결 상태 확인, 자동 실행 ON/OFF, Shorts 설정, 마지막 영상 다시 열기
+  - 우측 하단 방패 버튼 탭: 현재 앱 버전 확인, **업데이트 확인 → 다운로드 → 바로 설치**(GitHub Releases 연동), AdGuard 연결 상태 확인, 자동 실행 ON/OFF, Shorts 설정, 마지막 영상 다시 열기
   - 방패 버튼 길게 누르기: AdGuard 자동 실행 즉시 토글 (댓글 확인 등 잠깐 웹 내 재생이 필요할 때 유용)
+- **고정 릴리즈 서명 키**: GitHub Actions 릴리즈 빌드에 고정 키스토어 서명을 적용해 이후 업데이트 시 기존 앱 위에 그대로 덮어쓰기 설치가 가능합니다.
 - **외부 YouTube 링크 공유/열기 지원**: 다른 앱에서 YouTube 링크를 `AdGuard Tube`로 공유하면 바로 AdGuard 플레이어로 전달합니다.
 - **AdGuard 녹색 YouTube 아이콘**: YouTube 아이콘의 빨간색을 AdGuard 공식 브랜드 녹색(`#68BC71`)으로 변경한 Adaptive Icon 및 Android 13+ Monochrome 아이콘을 적용했습니다.
 

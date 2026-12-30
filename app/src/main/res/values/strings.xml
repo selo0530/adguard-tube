@@ -21,4 +21,23 @@
     <string name="toast_intercept_enabled">AdGuard Player auto-launch ON</string>
     <string name="toast_intercept_disabled">AdGuard Player auto-launch OFF (inline web playback)</string>
     <string name="toast_launch_error">Could not launch AdGuard Player: %1$s</string>
+    <string name="version_current_label">Current version %1$s (build %2$d)</string>
+    <string name="action_check_update">Check updates</string>
+    <string name="action_download_and_install">Download &amp; Install</string>
+    <string name="action_download_and_install_version">Download &amp; Install %1$s</string>
+    <string name="action_install_downloaded">Install downloaded APK</string>
+    <string name="action_open_settings">Open Settings</string>
+    <string name="update_status_idle">Tap Check updates to look for new releases</string>
+    <string name="update_status_checking">Checking GitHub Releases…</string>
+    <string name="update_status_up_to_date">You are on the latest version (%1$s)</string>
+    <string name="update_status_available">New version %1$s available%2$s</string>
+    <string name="update_status_error">Update check failed: %1$s</string>
+    <string name="update_status_downloading_start">Starting download…</string>
+    <string name="update_status_downloading_percent">Downloading update… %1$d%%</string>
+    <string name="update_status_downloading_bytes">Downloading update… %1$s</string>
+    <string name="update_status_downloaded">Downloaded %1$s — ready to install</string>
+    <string name="update_status_download_error">Download failed: %1$s</string>
+    <string name="dialog_install_permission_title">Allow App Installation</string>
+    <string name="dialog_install_permission_message">To install downloaded updates directly, enable "Allow from this source" for AdGuard Tube in Android Settings.</string>
+    <string name="toast_install_permission_needed">Please allow installing unknown apps to continue.</string>
 </resources>
