@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Official AdGuard brand green (#68BC71) -->
+    <color name="adguard_green">#68BC71</color>
+    <color name="adguard_green_dark">#4D9B56</color>
+    <color name="adguard_green_container">#E3F5E5</color>
+
+    <color name="surface_bg">#FFFFFF</color>
+    <color name="card_bg">#F2F4F3</color>
+    <color name="text_primary">#0F0F0F</color>
+    <color name="text_secondary">#606060</color>
+    <color name="sheet_handle">#D0D5D2</color>
+    <color name="fab_disabled_bg">#757575</color>
+    <color name="status_warning">#E69A28</color>
+</resources>

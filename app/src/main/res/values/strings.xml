@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AdGuard Tube</string>
+    <string name="cd_settings_button">AdGuard Tube Settings</string>
+    <string name="status_adguard_ready">AdGuard Player connected (%1$s · %2$s)</string>
+    <string name="status_adguard_missing">AdGuard for Android is not installed</string>
+    <string name="setting_intercept_title">Play tapped videos in AdGuard Player</string>
+    <string name="setting_shorts_title">Also open Shorts in AdGuard Player</string>
+    <string name="setting_convert_shorts_title">Convert Shorts links to standard /watch format</string>
+    <string name="action_install">Install</string>
+    <string name="action_install_adguard">Install AdGuard</string>
+    <string name="action_open_share_sheet">Share to another app</string>
+    <string name="action_watch_in_web">Watch in web</string>
+    <string name="action_home">Home</string>
+    <string name="action_reload">Reload</string>
+    <string name="action_reopen_last">Re-open last video in AdGuard Player</string>
+    <string name="hint_long_press_fab">Tip: Long-press the shield button to quickly toggle AdGuard playback.</string>
+    <string name="dialog_adguard_missing_title">AdGuard Player Not Found</string>
+    <string name="dialog_adguard_missing_message">Install AdGuard for Android (or AdGuard Mini) to play YouTube videos directly in AdGuard Player without ads.</string>
+    <string name="share_chooser_title">Play video with</string>
+    <string name="toast_intercept_enabled">AdGuard Player auto-launch ON</string>
+    <string name="toast_intercept_disabled">AdGuard Player auto-launch OFF (inline web playback)</string>
+    <string name="toast_launch_error">Could not launch AdGuard Player: %1$s</string>
+</resources>

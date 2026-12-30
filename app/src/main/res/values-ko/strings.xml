@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AdGuard Tube</string>
+    <string name="cd_settings_button">AdGuard Tube 설정</string>
+    <string name="status_adguard_ready">AdGuard 플레이어 연결됨 (%1$s · %2$s)</string>
+    <string name="status_adguard_missing">AdGuard for Android가 설치되어 있지 않습니다</string>
+    <string name="setting_intercept_title">동영상 탭 시 AdGuard 플레이어로 바로 재생</string>
+    <string name="setting_shorts_title">Shorts도 AdGuard 플레이어로 열기</string>
+    <string name="setting_convert_shorts_title">Shorts 링크를 일반 /watch 형식으로 변환</string>
+    <string name="action_install">설치</string>
+    <string name="action_install_adguard">AdGuard 설치하기</string>
+    <string name="action_open_share_sheet">다른 앱으로 공유</string>
+    <string name="action_watch_in_web">웹에서 재생</string>
+    <string name="action_home">홈</string>
+    <string name="action_reload">새로고침</string>
+    <string name="action_reopen_last">마지막 영상 AdGuard로 다시 열기</string>
+    <string name="hint_long_press_fab">팁: 방패 버튼을 길게 누르면 AdGuard 자동 실행을 빠르게 켜고 끌 수 있습니다.</string>
+    <string name="dialog_adguard_missing_title">AdGuard 플레이어를 찾을 수 없음</string>
+    <string name="dialog_adguard_missing_message">광고가 없는 AdGuard 플레이어로 유튜브 영상을 바로 재생하려면 AdGuard for Android(또는 AdGuard Mini)를 설치해 주세요.</string>
+    <string name="share_chooser_title">동영상 재생 앱 선택</string>
+    <string name="toast_intercept_enabled">AdGuard 플레이어 자동 실행 켜짐</string>
+    <string name="toast_intercept_disabled">AdGuard 플레이어 자동 실행 꺼짐 (웹 내 재생)</string>
+    <string name="toast_launch_error">AdGuard 플레이어를 실행할 수 없습니다: %1$s</string>
+</resources>
