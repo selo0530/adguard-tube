@@ -66,7 +66,9 @@ android {
             )
             signingConfig = if (hasReleaseSigning) {
                 signingConfigs.getByName("release")
-            } else if (System.getenv("CI") == "true") {
+            } else if (System.getenv("CI") == "true" &&
+                gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+            ) {
                 throw GradleException(
                     "Release signing credentials are required in CI! Configure SIGNING_KEYSTORE_PATH, " +
                         "SIGNING_STORE_PASSWORD, SIGNING_KEY_ALIAS, and SIGNING_KEY_PASSWORD."
