@@ -29,6 +29,12 @@ object YouTubeWebScripts {
                             'ytm-statement-banner-renderer, .smart-app-banner {',
                             '    display: none !important;',
                             '}',
+                            /* Prevent double bottom inset gap under YouTube bottom navigation bar */
+                            'ytm-pivot-bar-renderer, .pivot-bar {',
+                            '    bottom: 0 !important;',
+                            '    padding-bottom: 0 !important;',
+                            '    height: 48px !important;',
+                            '}',
                             /* Smooth native-like feel */
                             'body { -webkit-tap-highlight-color: rgba(104, 188, 113, 0.16); }'
                         ].join('\n');
