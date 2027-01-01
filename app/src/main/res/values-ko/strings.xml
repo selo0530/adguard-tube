@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AdGuard Tube</string>
-    <string name="cd_settings_button">AdGuard Tube 설정</string>
+    <string name="app_name">AdGuardTube</string>
+    <string name="cd_settings_button">AdGuardTube 설정</string>
     <string name="status_adguard_ready">AdGuard 플레이어 연결됨 (%1$s · %2$s)</string>
     <string name="status_adguard_missing">AdGuard for Android가 설치되어 있지 않습니다</string>
     <string name="setting_intercept_title">동영상 탭 시 AdGuard 플레이어로 바로 재생</string>
@@ -38,6 +38,6 @@
     <string name="update_status_downloaded">%1$s 다운로드 완료 — 설치할 수 있습니다</string>
     <string name="update_status_download_error">다운로드 실패: %1$s</string>
     <string name="dialog_install_permission_title">앱 설치 권한 필요</string>
-    <string name="dialog_install_permission_message">다운로드한 업데이트를 바로 설치하려면 Android 설정에서 AdGuard Tube의 "이 출처 허용"을 켜 주세요.</string>
+    <string name="dialog_install_permission_message">다운로드한 업데이트를 바로 설치하려면 Android 설정에서 AdGuardTube의 "이 출처 허용"을 켜 주세요.</string>
     <string name="toast_install_permission_needed">업데이트 설치를 위해 출처 허용 권한이 필요합니다.</string>
 </resources>

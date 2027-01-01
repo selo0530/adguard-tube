@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AdGuard Tube</string>
-    <string name="cd_settings_button">AdGuard Tube Settings</string>
+    <string name="app_name">AdGuardTube</string>
+    <string name="cd_settings_button">AdGuardTube Settings</string>
     <string name="status_adguard_ready">AdGuard Player connected (%1$s · %2$s)</string>
     <string name="status_adguard_missing">AdGuard for Android is not installed</string>
     <string name="setting_intercept_title">Play tapped videos in AdGuard Player</string>
@@ -38,6 +38,6 @@
     <string name="update_status_downloaded">Downloaded %1$s — ready to install</string>
     <string name="update_status_download_error">Download failed: %1$s</string>
     <string name="dialog_install_permission_title">Allow App Installation</string>
-    <string name="dialog_install_permission_message">To install downloaded updates directly, enable "Allow from this source" for AdGuard Tube in Android Settings.</string>
+    <string name="dialog_install_permission_message">To install downloaded updates directly, enable "Allow from this source" for AdGuardTube in Android Settings.</string>
     <string name="toast_install_permission_needed">Please allow installing unknown apps to continue.</string>
 </resources>
