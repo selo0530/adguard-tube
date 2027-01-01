@@ -2,16 +2,19 @@ package com.adguardtube.app
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.View
+import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -21,12 +24,15 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.updatePadding
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import com.adguardtube.app.databinding.ActivityMainBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import java.io.ByteArrayInputStream
 
 class MainActivity : AppCompatActivity(), SettingsBottomSheet.Listener {
 
@@ -36,6 +42,9 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Listener {
     private var lastLaunchedVideoId: String? = null
     private var lastLaunchedAtMs: Long = 0L
     private var bypassOnceVideoId: String? = null
+
+    private var fullscreenCustomView: View? = null
+    private var fullscreenCallback: WebChromeClient.CustomViewCallback? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -85,6 +94,7 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Listener {
     }
 
     override fun onDestroy() {
+        exitFullscreenIfActive()
         binding.webView.apply {
             stopLoading()
             removeJavascriptInterface(JS_BRIDGE_NAME)
@@ -126,24 +136,27 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Listener {
             showSettingsBottomSheet()
         }
         binding.fabSettings.setOnLongClickListener {
-            val newState = !prefs.interceptEnabled
-            prefs.interceptEnabled = newState
-            syncConfigToWebView()
-            updateSettingsFabAppearance()
-            val msgRes = if (newState) R.string.toast_intercept_enabled else R.string.toast_intercept_disabled
+            val nextMode = when (prefs.playbackMode) {
+                PlaybackMode.IN_APP_ADBLOCK -> PlaybackMode.ADGUARD_WITH_COMMENTS
+                PlaybackMode.ADGUARD_WITH_COMMENTS -> PlaybackMode.ADGUARD_FEED_ONLY
+                PlaybackMode.ADGUARD_FEED_ONLY -> PlaybackMode.IN_APP_ADBLOCK
+            }
+            prefs.playbackMode = nextMode
+            onSettingsConfigChanged()
+            val msgRes = when (nextMode) {
+                PlaybackMode.IN_APP_ADBLOCK -> R.string.toast_mode_in_app
+                PlaybackMode.ADGUARD_WITH_COMMENTS -> R.string.toast_mode_adguard_comments
+                PlaybackMode.ADGUARD_FEED_ONLY -> R.string.toast_mode_adguard_feed
+            }
             Toast.makeText(this, msgRes, Toast.LENGTH_SHORT).show()
             true
         }
     }
 
     private fun updateSettingsFabAppearance() {
-        val tintColor = if (prefs.interceptEnabled) {
-            ContextCompat.getColor(this, R.color.adguard_green)
-        } else {
-            ContextCompat.getColor(this, R.color.fab_disabled_bg)
-        }
+        val tintColor = ContextCompat.getColor(this, R.color.adguard_green)
         binding.fabSettings.backgroundTintList = ColorStateList.valueOf(tintColor)
-        binding.fabSettings.alpha = if (prefs.interceptEnabled) 0.92f else 0.72f
+        binding.fabSettings.alpha = 0.90f
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -155,7 +168,7 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Listener {
         binding.webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
-            mediaPlaybackRequiresUserGesture = true
+            mediaPlaybackRequiresUserGesture = prefs.isExternalAdGuardMode
             useWideViewPort = true
             loadWithOverviewMode = true
             builtInZoomControls = false
@@ -182,9 +195,52 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Listener {
                     binding.progressBar.visibility = View.VISIBLE
                 }
             }
+
+            override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
+                if (view == null) return
+                if (fullscreenCustomView != null) {
+                    callback?.onCustomViewHidden()
+                    return
+                }
+                fullscreenCustomView = view
+                fullscreenCallback = callback
+                binding.fullscreenContainer.apply {
+                    removeAllViews()
+                    addView(
+                        view,
+                        ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT
+                        )
+                    )
+                    visibility = View.VISIBLE
+                }
+                binding.rootContainer.visibility = View.GONE
+                setImmersiveSystemBars(true)
+                requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR
+            }
+
+            override fun onHideCustomView() {
+                exitFullscreenIfActive()
+            }
         }
 
         binding.webView.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(
+                view: WebView?,
+                request: WebResourceRequest?
+            ): WebResourceResponse? {
+                val url = request?.url?.toString()
+                if (YouTubeAdBlocker.shouldBlockRequest(url)) {
+                    return WebResourceResponse(
+                        "text/plain",
+                        "utf-8",
+                        ByteArrayInputStream(ByteArray(0))
+                    )
+                }
+                return super.shouldInterceptRequest(view, request)
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val url = request?.url?.toString() ?: return false
 
@@ -194,8 +250,11 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Listener {
                 ) {
                     val parsed = YouTubeUrlParser.parseVideoUrl(url)
                     if (parsed != null) {
-                        if (shouldIntercept(parsed)) {
+                        if (shouldLaunchExternalAdGuard(parsed)) {
                             openParsedVideoInAdGuard(parsed, null)
+                            if (prefs.playbackMode == PlaybackMode.ADGUARD_WITH_COMMENTS) {
+                                view?.loadUrl(parsed.toCanonicalUrl(convertShortsToWatch = false))
+                            }
                             return true
                         }
                         view?.loadUrl(parsed.toCanonicalUrl(convertShortsToWatch = false))
@@ -204,11 +263,16 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Listener {
                     return true
                 }
 
-                // Intercept YouTube video links before WebView loads the watch page
+                // Handle YouTube video links according to selected PlaybackMode
                 val parsedVideo = YouTubeUrlParser.parseVideoUrl(url)
-                if (parsedVideo != null && shouldIntercept(parsedVideo)) {
-                    openParsedVideoInAdGuard(parsedVideo, null)
-                    return true
+                if (parsedVideo != null) {
+                    prefs.lastVideoUrl = parsedVideo.toCanonicalUrl(
+                        convertShortsToWatch = prefs.convertShortsToWatchUrl
+                    )
+                    if (shouldLaunchExternalAdGuard(parsedVideo)) {
+                        openParsedVideoInAdGuard(parsedVideo, null)
+                        return prefs.playbackMode == PlaybackMode.ADGUARD_FEED_ONLY
+                    }
                 }
 
                 // Keep YouTube and Google auth/consent URLs inside WebView
@@ -226,27 +290,53 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Listener {
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)
                 binding.progressBar.visibility = View.VISIBLE
+                injectBootstrapScript()
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 binding.swipeRefresh.isRefreshing = false
                 injectBootstrapScript()
-                checkAndInterceptCurrentUrl(url)
+                handleVisitedVideoUrl(url)
             }
 
             override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
                 super.doUpdateVisitedHistory(view, url, isReload)
                 injectBootstrapScript()
-                checkAndInterceptCurrentUrl(url)
+                handleVisitedVideoUrl(url)
             }
+        }
+    }
+
+    private fun exitFullscreenIfActive() {
+        val customView = fullscreenCustomView ?: return
+        binding.fullscreenContainer.removeView(customView)
+        binding.fullscreenContainer.visibility = View.GONE
+        binding.rootContainer.visibility = View.VISIBLE
+        fullscreenCustomView = null
+        fullscreenCallback?.onCustomViewHidden()
+        fullscreenCallback = null
+        setImmersiveSystemBars(false)
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    }
+
+    private fun setImmersiveSystemBars(immersive: Boolean) {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        if (immersive) {
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        } else {
+            controller.show(WindowInsetsCompat.Type.systemBars())
         }
     }
 
     private fun setupBackNavigation() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (binding.webView.canGoBack()) {
+                if (fullscreenCustomView != null) {
+                    exitFullscreenIfActive()
+                } else if (binding.webView.canGoBack()) {
                     binding.webView.goBack()
                 } else {
                     isEnabled = false
@@ -265,32 +355,44 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Listener {
         } ?: return false
 
         val parsed = YouTubeUrlParser.parseFromTextOrUrl(rawText) ?: return false
-        if (binding.webView.url.isNullOrBlank()) {
+        if (prefs.playbackMode == PlaybackMode.IN_APP_ADBLOCK) {
+            binding.webView.loadUrl(parsed.toCanonicalUrl(convertShortsToWatch = false))
+            return true
+        }
+        if (prefs.playbackMode == PlaybackMode.ADGUARD_WITH_COMMENTS) {
+            binding.webView.loadUrl(parsed.toCanonicalUrl(convertShortsToWatch = false))
+        } else if (binding.webView.url.isNullOrBlank()) {
             binding.webView.loadUrl(YOUTUBE_HOME_URL)
         }
         openParsedVideoInAdGuard(parsed, incomingIntent.getStringExtra(Intent.EXTRA_SUBJECT))
         return true
     }
 
-    private fun checkAndInterceptCurrentUrl(url: String?) {
+    private fun handleVisitedVideoUrl(url: String?) {
         val parsed = YouTubeUrlParser.parseVideoUrl(url) ?: return
-        if (!shouldIntercept(parsed)) return
+        prefs.lastVideoUrl = parsed.toCanonicalUrl(convertShortsToWatch = prefs.convertShortsToWatchUrl)
+
+        if (!shouldLaunchExternalAdGuard(parsed)) return
 
         binding.webView.evaluateJavascript(YouTubeWebScripts.PAUSE_ALL_MEDIA_SCRIPT, null)
         openParsedVideoInAdGuard(parsed, binding.webView.title)
-        if (binding.webView.canGoBack()) {
-            binding.webView.goBack()
-        } else {
-            binding.webView.loadUrl(YOUTUBE_HOME_URL)
+
+        // Only navigate back in ADGUARD_FEED_ONLY; in ADGUARD_WITH_COMMENTS keep watch/comments open!
+        if (prefs.playbackMode == PlaybackMode.ADGUARD_FEED_ONLY) {
+            if (binding.webView.canGoBack()) {
+                binding.webView.goBack()
+            } else {
+                binding.webView.loadUrl(YOUTUBE_HOME_URL)
+            }
         }
     }
 
-    private fun shouldIntercept(video: YouTubeUrlParser.ParsedVideo): Boolean {
+    private fun shouldLaunchExternalAdGuard(video: YouTubeUrlParser.ParsedVideo): Boolean {
         if (bypassOnceVideoId == video.videoId) {
             bypassOnceVideoId = null
             return false
         }
-        if (!prefs.interceptEnabled) return false
+        if (!prefs.isExternalAdGuardMode) return false
         if (video.isShorts && !prefs.interceptShorts) return false
         return true
     }
@@ -361,6 +463,7 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Listener {
     }
 
     override fun onSettingsConfigChanged() {
+        binding.webView.settings.mediaPlaybackRequiresUserGesture = prefs.isExternalAdGuardMode
         syncConfigToWebView()
         updateSettingsFabAppearance()
     }
@@ -373,15 +476,24 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Listener {
         binding.webView.reload()
     }
 
-    override fun onRequestOpenLastVideo(videoUrl: String) {
+    override fun getCurrentVideoUrl(): String? {
+        val current = YouTubeUrlParser.parseVideoUrl(binding.webView.url)
+        if (current != null) {
+            return current.toCanonicalUrl(convertShortsToWatch = prefs.convertShortsToWatchUrl)
+        }
+        return prefs.lastVideoUrl
+    }
+
+    override fun onRequestOpenVideoInAdGuard(videoUrl: String) {
         val parsed = YouTubeUrlParser.parseVideoUrl(videoUrl) ?: return
+        binding.webView.evaluateJavascript(YouTubeWebScripts.PAUSE_ALL_MEDIA_SCRIPT, null)
         lastLaunchedVideoId = null
-        openParsedVideoInAdGuard(parsed, null)
+        openParsedVideoInAdGuard(parsed, binding.webView.title)
     }
 
     private fun injectBootstrapScript() {
         val script = YouTubeWebScripts.buildBootstrapScript(
-            interceptEnabled = prefs.interceptEnabled,
+            mode = prefs.playbackMode,
             interceptShorts = prefs.interceptShorts
         )
         binding.webView.evaluateJavascript(script, null)
@@ -389,7 +501,7 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Listener {
 
     private fun syncConfigToWebView() {
         val script = YouTubeWebScripts.buildUpdateConfigScript(
-            interceptEnabled = prefs.interceptEnabled,
+            mode = prefs.playbackMode,
             interceptShorts = prefs.interceptShorts
         )
         binding.webView.evaluateJavascript(script, null)
@@ -406,7 +518,7 @@ class MainActivity : AppCompatActivity(), SettingsBottomSheet.Listener {
         fun openVideo(rawUrl: String?, title: String?) {
             val parsed = YouTubeUrlParser.parseVideoUrl(rawUrl) ?: return
             runOnUiThread {
-                if (shouldIntercept(parsed)) {
+                if (shouldLaunchExternalAdGuard(parsed)) {
                     openParsedVideoInAdGuard(parsed, title)
                 }
             }

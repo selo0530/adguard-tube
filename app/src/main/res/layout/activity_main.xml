@@ -1,47 +1,62 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/surface_bg">
 
-    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-        android:id="@+id/swipeRefresh"
+    <FrameLayout
+        android:id="@+id/rootContainer"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:background="@color/surface_bg">
 
-        <WebView
-            android:id="@+id/webView"
+        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+            android:id="@+id/swipeRefresh"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent">
 
-    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+            <WebView
+                android:id="@+id/webView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
 
-    <com.google.android.material.progressindicator.LinearProgressIndicator
-        android:id="@+id/progressBar"
+        </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/progressBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top"
+            android:max="100"
+            android:visibility="gone"
+            app:indicatorColor="@color/adguard_green"
+            app:trackColor="@android:color/transparent"
+            app:trackThickness="2.5dp" />
+
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/fabSettings"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="14dp"
+            android:layout_marginBottom="64dp"
+            android:contentDescription="@string/cd_settings_button"
+            app:backgroundTint="@color/adguard_green"
+            app:elevation="4dp"
+            app:fabCustomSize="44dp"
+            app:maxImageSize="22dp"
+            app:srcCompat="@drawable/ic_adguard_shield"
+            app:tint="@android:color/white" />
+
+    </FrameLayout>
+
+    <!-- Edge-to-edge container for HTML5 fullscreen video playback -->
+    <FrameLayout
+        android:id="@+id/fullscreenContainer"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top"
-        android:max="100"
-        android:visibility="gone"
-        app:indicatorColor="@color/adguard_green"
-        app:trackColor="@android:color/transparent"
-        app:trackThickness="2.5dp" />
-
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fabSettings"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_marginEnd="14dp"
-        android:layout_marginBottom="64dp"
-        android:contentDescription="@string/cd_settings_button"
-        app:backgroundTint="@color/adguard_green"
-        app:elevation="4dp"
-        app:fabCustomSize="44dp"
-        app:maxImageSize="22dp"
-        app:srcCompat="@drawable/ic_adguard_shield"
-        app:tint="@android:color/white" />
+        android:layout_height="match_parent"
+        android:background="#000000"
+        android:visibility="gone" />
 
 </FrameLayout>

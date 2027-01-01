@@ -36,8 +36,8 @@ android {
         applicationId = "com.adguardtube.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.1.1"
+        versionCode = 5
+        versionName = "1.2.0"
 
         buildConfigField("String", "GITHUB_REPO", "\"selo0530/adguard-tube\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

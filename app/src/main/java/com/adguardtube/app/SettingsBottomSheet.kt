@@ -14,8 +14,9 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.io.File
 
 /**
- * Material 3 bottom sheet for checking AdGuard Player status, toggling interception options,
- * viewing current app version, and checking/downloading/installing app updates from GitHub Releases.
+ * Material 3 bottom sheet for selecting playback mode (In-App AdBlock + Comments,
+ * AdGuard Player + Comments PiP, or AdGuard Player Feed-Only), checking AdGuard status,
+ * viewing app version, and checking/downloading/installing updates from GitHub Releases.
  */
 class SettingsBottomSheet : BottomSheetDialogFragment() {
 
@@ -23,7 +24,8 @@ class SettingsBottomSheet : BottomSheetDialogFragment() {
         fun onSettingsConfigChanged()
         fun onRequestGoHome()
         fun onRequestReload()
-        fun onRequestOpenLastVideo(videoUrl: String)
+        fun getCurrentVideoUrl(): String?
+        fun onRequestOpenVideoInAdGuard(videoUrl: String)
     }
 
     private var _binding: BottomSheetSettingsBinding? = null
@@ -63,7 +65,8 @@ class SettingsBottomSheet : BottomSheetDialogFragment() {
         prefs = AppPreferences(requireContext())
         bindVersionInfo()
         bindAdGuardStatus()
-        bindToggles()
+        bindPlaybackModePicker()
+        bindShortsToggles()
         bindUpdateSection()
         bindActions()
     }
@@ -101,26 +104,53 @@ class SettingsBottomSheet : BottomSheetDialogFragment() {
         }
     }
 
-    private fun bindToggles() {
-        binding.switchIntercept.isChecked = prefs.interceptEnabled
+    private fun bindPlaybackModePicker() {
+        val checkedId = when (prefs.playbackMode) {
+            PlaybackMode.IN_APP_ADBLOCK -> R.id.rbModeInApp
+            PlaybackMode.ADGUARD_WITH_COMMENTS -> R.id.rbModeAdGuardComments
+            PlaybackMode.ADGUARD_FEED_ONLY -> R.id.rbModeAdGuardFeed
+        }
+        binding.rgPlaybackMode.check(checkedId)
+        updateModeDependentUi(prefs.playbackMode)
+
+        binding.rgPlaybackMode.setOnCheckedChangeListener { _, id ->
+            val newMode = when (id) {
+                R.id.rbModeInApp -> PlaybackMode.IN_APP_ADBLOCK
+                R.id.rbModeAdGuardComments -> PlaybackMode.ADGUARD_WITH_COMMENTS
+                R.id.rbModeAdGuardFeed -> PlaybackMode.ADGUARD_FEED_ONLY
+                else -> PlaybackMode.IN_APP_ADBLOCK
+            }
+            if (prefs.playbackMode != newMode) {
+                prefs.playbackMode = newMode
+                updateModeDependentUi(newMode)
+                listener?.onSettingsConfigChanged()
+            }
+        }
+    }
+
+    private fun updateModeDependentUi(mode: PlaybackMode) {
+        val descRes = when (mode) {
+            PlaybackMode.IN_APP_ADBLOCK -> R.string.mode_in_app_desc
+            PlaybackMode.ADGUARD_WITH_COMMENTS -> R.string.mode_adguard_comments_desc
+            PlaybackMode.ADGUARD_FEED_ONLY -> R.string.mode_adguard_feed_desc
+        }
+        binding.tvModeDescription.text = getString(descRes)
+
+        val externalMode = mode != PlaybackMode.IN_APP_ADBLOCK
+        binding.switchShorts.isEnabled = externalMode
+        binding.switchConvertShorts.isEnabled = externalMode && prefs.interceptShorts
+    }
+
+    private fun bindShortsToggles() {
         binding.switchShorts.isChecked = prefs.interceptShorts
         binding.switchConvertShorts.isChecked = prefs.convertShortsToWatchUrl
 
-        binding.switchIntercept.setOnCheckedChangeListener { _, isChecked ->
-            prefs.interceptEnabled = isChecked
-            binding.switchShorts.isEnabled = isChecked
-            binding.switchConvertShorts.isEnabled = isChecked && prefs.interceptShorts
-            listener?.onSettingsConfigChanged()
-        }
-
-        binding.switchShorts.isEnabled = prefs.interceptEnabled
         binding.switchShorts.setOnCheckedChangeListener { _, isChecked ->
             prefs.interceptShorts = isChecked
-            binding.switchConvertShorts.isEnabled = prefs.interceptEnabled && isChecked
+            binding.switchConvertShorts.isEnabled = prefs.isExternalAdGuardMode && isChecked
             listener?.onSettingsConfigChanged()
         }
 
-        binding.switchConvertShorts.isEnabled = prefs.interceptEnabled && prefs.interceptShorts
         binding.switchConvertShorts.setOnCheckedChangeListener { _, isChecked ->
             prefs.convertShortsToWatchUrl = isChecked
             listener?.onSettingsConfigChanged()
@@ -272,15 +302,15 @@ class SettingsBottomSheet : BottomSheetDialogFragment() {
             dismiss()
         }
 
-        val lastUrl = prefs.lastVideoUrl
-        if (!lastUrl.isNullOrBlank()) {
-            binding.btnReopenLast.visibility = View.VISIBLE
-            binding.btnReopenLast.setOnClickListener {
-                listener?.onRequestOpenLastVideo(lastUrl)
+        val currentOrLastUrl = listener?.getCurrentVideoUrl()
+        if (!currentOrLastUrl.isNullOrBlank()) {
+            binding.btnOpenInAdGuard.visibility = View.VISIBLE
+            binding.btnOpenInAdGuard.setOnClickListener {
+                listener?.onRequestOpenVideoInAdGuard(currentOrLastUrl)
                 dismiss()
             }
         } else {
-            binding.btnReopenLast.visibility = View.GONE
+            binding.btnOpenInAdGuard.visibility = View.GONE
         }
     }
 
